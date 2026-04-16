@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Task Card | Modern Todo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #e9eef3 0%, #dfe4ea 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+      padding: 1.5rem;
+      margin: 0;
+    }
+
+    /* Card container - responsive width */
+    .card-wrapper {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* Main card component: article for semantic structure */
+    article[data-testid="test-todo-card"] {
+      background: #ffffff;
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.02);
+      transition: all 0.2s ease;
+      overflow: hidden;
+      width: 100%;
+      border: 1px solid rgba(166, 188, 210, 0.3);
+    }
+
+    /* inner spacing */
+    .card-content {
+      padding: 1.5rem;
+    }
+
+    /* header row: title + status + priority row (flex wrap) */
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .title-status-group {
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .task-title {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, #1F2B3C, #2C3E50);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      transition: all 0.2s;
+      word-break: break-word;
+    }
+
+    /* strike-through when completed */
+    .task-title.completed {
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      text-decoration-color: #2c7da0;
+      color: #8c9aa8;
+      background: none;
+      -webkit-background-clip: unset;
+      background-clip: unset;
+      color: #6c7a8a;
+    }
+
+    /* status + priority badges row */
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+      margin-top: 0.25rem;
+    }
+
+    .status-badge, .priority-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.3rem 0.85rem;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      background: #f0f4f9;
+      color: #1f2a3e;
+    }
+
+    .status-badge[data-status="done"] {
+      background: #e0f2e9;
+      color: #1f6e43;
+    }
+
+    .status-badge[data-status="pending"] {
+      background: #fff0db;
+      color: #b45f1b;
+    }
+
+    .status-badge[data-status="in-progress"] {
+      background: #e3f0fc;
+      color: #1e6f9f;
+    }
+
+    .priority-badge[data-priority="high"] {
+      background: #ffe6e5;
+      color: #bc3900;
+    }
+    .priority-badge[data-priority="medium"] {
+      background: #fff0db;
+      color: #cc7b00;
+    }
+    .priority-badge[data-priority="low"] {
+      background: #e6f4ea;
+      color: #2b7e3a;
+    }
+
+    /* description */
+    .description-text {
+      margin: 1rem 0 1rem 0;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      color: #2c3e44;
+      background: #fafcff;
+      padding: 0.75rem 1rem;
+      border-radius: 1rem;
+      border-left: 3px solid #8db5d6;
+    }
+
+    /* due & time row */
+    .due-meta {
+      background: #f8fafd;
+      border-radius: 1.25rem;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1.2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+
+    .due-date {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #1e4663;
+    }
+
+    .time-remaining {
+      background: #eef2fa;
+      padding: 0.25rem 0.85rem;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #1f6392;
+    }
+
+    /* overdue style */
+    .time-remaining.overdue {
+      background: #ffe8e6;
+      color: #c7371f;
+    }
+
+    /* tags container */
+    .tags-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .tags-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+      color: #5b6f82;
+      margin-bottom: 0.6rem;
+    }
+
+    .tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      list-style: none;
+    }
+
+    .tag-chip {
+      background: #eef2fa;
+      padding: 0.3rem 0.9rem;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #1f3a4b;
+      transition: all 0.1s;
+      border: 1px solid #dce5ef;
+    }
+
+    /* checkbox row */
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+      background: #f9fbfe;
+      padding: 0.6rem 1rem;
+      border-radius: 1.5rem;
+    }
+
+    .checkbox-row input {
+      width: 1.2rem;
+      height: 1.2rem;
+      cursor: pointer;
+      accent-color: #2c7da0;
+    }
+
+    .checkbox-row label {
+      font-weight: 500;
+      color: #1f3a4b;
+      font-size: 0.9rem;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    /* action buttons row */
+    .action-buttons {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      border-top: 1px solid #e6edf4;
+      padding-top: 1.25rem;
+      margin-top: 0.25rem;
+    }
+
+    .action-btn {
+      background: transparent;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.5rem 1.2rem;
+      border-radius: 2rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+
+    .edit-btn {
+      background: #edf2f9;
+      color: #2c6280;
+    }
+    .edit-btn:hover, .edit-btn:focus-visible {
+      background: #dfe8f3;
+      outline: 2px solid #2c7da0;
+      outline-offset: 2px;
+    }
+
+    .delete-btn {
+      background: #fee9e7;
+      color: #bc3f2e;
+    }
+    .delete-btn:hover, .delete-btn:focus-visible {
+      background: #fcdcd8;
+      outline: 2px solid #bc3f2e;
+      outline-offset: 2px;
+    }
+
+    /* focus styles for accessibility */
+    button:focus-visible, input:focus-visible, .tag-chip:focus-visible {
+      outline: 3px solid #2c7da0;
+      outline-offset: 2px;
+    }
+
+    /* responsive stacking */
+    @media (max-width: 480px) {
+      .card-content {
+        padding: 1.25rem;
+      }
+      .task-title {
+        font-size: 1.35rem;
+      }
+      .due-meta {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .action-buttons {
+        justify-content: stretch;
+      }
+      .action-btn {
+        flex: 1;
+        justify-content: center;
+      }
+      .checkbox-row {
+        flex-wrap: wrap;
+      }
+    }
+
+    /* ensure no overflow */
+    .tags-list, .badge-row, .due-meta {
+      word-break: break-word;
+    }
+
+    time {
+      font-weight: 500;
+    }
+
+    /* aria-live polite for time updates */
+    [aria-live="polite"] {
+      display: inline;
+    }
+  </style>
+</head>
+<body>
+<div class="card-wrapper">
+  <!-- semantic root card: article -->
+  <article data-testid="test-todo-card" role="region" aria-label="Task card: design review">
+    <div class="card-content">
+      <!-- header area -->
+      <div class="card-header">
+        <div class="title-status-group">
+          <h2 class="task-title" data-testid="test-todo-title" id="task-title-text">Complete TraveLite documentation</h2>
+          <div class="badge-row">
+            <!-- status badge -->
+            <span data-testid="test-todo-status" class="status-badge" id="statusBadge" data-status="in-progress" aria-label="Current status: In Progress">
+              ⚡ In Progress
+            </span>
+            <!-- priority badge -->
+            <span data-testid="test-todo-priority" class="priority-badge" id="priorityBadge" data-priority="high" aria-label="Priority: High">
+              🔥 High
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- description -->
+      <p data-testid="test-todo-description" class="description-text">
+        Tabulate the Guest, Customer, and Vendor pages and features
+      </p>
+
+      <!-- due date + time remaining container -->
+      <div class="due-meta">
+        <div class="due-date">
+          <span>📅</span>
+          <time data-testid="test-todo-due-date" id="dueDateElement" datetime="2026-04-20T18:00:00.000Z">
+            Due April 20, 2026
+          </time>
+        </div>
+        <div class="time-remaining" id="timeRemainingBox" data-testid="test-todo-time-remaining" aria-live="polite">
+          <!-- dynamic content filled by JS -->
+          Calculating...
+        </div>
+      </div>
+
+      <!-- tags list -->
+      <div class="tags-section">
+        <div class="tags-label">🏷️ Categories</div>
+        <ul class="tags-list" data-testid="test-todo-tags" role="list">
+          <li class="tag-chip" data-testid="test-todo-tag-work">💼 Work</li>
+          <li class="tag-chip" data-testid="test-todo-tag-urgent">⚠️ Urgent</li>
+          <li class="tag-chip">🎨 Design</li>
+        </ul>
+      </div>
+
+      <!-- completion toggle -->
+      <div class="checkbox-row">
+        <input type="checkbox" id="completeToggle" data-testid="test-todo-complete-toggle" aria-label="Mark task as completed" />
+        <label for="completeToggle">Mark as completed</label>
+      </div>
+
+      <!-- action buttons: edit & delete -->
+      <div class="action-buttons">
+        <button class="action-btn edit-btn" data-testid="test-todo-edit-button" aria-label="Edit task">✏️ Edit</button>
+        <button class="action-btn delete-btn" data-testid="test-todo-delete-button" aria-label="Delete task">🗑️ Delete</button>
+      </div>
+    </div>
+  </article>
+</div>
+
+<script>
+  (function() {
+    // -------- CONFIGURATION ----------
+    // Fixed due date: April 20, 2026, 18:00 UTC 
+    const DUE_DATE_UTC = new Date(Date.UTC(2026, 3, 20, 18, 0, 0)); // April 20 2026 18:00 UTC
+    // store due timestamp in ms
+    const dueTimestamp = DUE_DATE_UTC.getTime();
+
+    // DOM elements
+    const dueDateElement = document.getElementById('dueDateElement');
+    const timeRemainingSpan = document.getElementById('timeRemainingBox');
+    const completeCheckbox = document.getElementById('completeToggle');
+    const taskTitle = document.querySelector('.task-title');
+    const statusBadgeSpan = document.getElementById('statusBadge');
+
+    // Helper: format due date nicely in local format
+    function formatDueDate(date) {
+      const options = { year: 'numeric', month: 'short', day: 'numeric' };
+      // e.g. "April 20, 2026"
+      return date.toLocaleDateString(undefined, options);
+    }
+
+    // Update due date display (static text, but ensure nice format)
+    function setDueDateDisplay() {
+      const formatted = formatDueDate(DUE_DATE_UTC);
+      dueDateElement.textContent = `Due ${formatted}`;
+      // set datetime attribute for machine readability (ISO)
+      dueDateElement.setAttribute('datetime', DUE_DATE_UTC.toISOString());
+    }
+
+    // Friendly time remaining text
+    function computeTimeRemainingText() {
+      const now = new Date();
+      const nowMs = now.getTime();
+      const diffMs = dueTimestamp - nowMs;
+      const isOverdue = diffMs < 0;
+      const absDiff = Math.abs(diffMs);
+
+      // seconds, minutes, hours, days
+      const seconds = Math.floor(absDiff / 1000);
+      const minutes = Math.floor(seconds / 60);
+      const hours = Math.floor(minutes / 60);
+      const days = Math.floor(hours / 24);
+      const remainingHours = hours % 24;
+      const remainingMinutes = minutes % 60;
+
+      if (isOverdue) {
+        // Overdue logic: show "Overdue by X hours/minutes/days"
+        if (days > 0) {
+          return `Overdue by ${days} day${days !== 1 ? 's' : ''}`;
+        } else if (hours > 0) {
+          return `Overdue by ${hours} hour${hours !== 1 ? 's' : ''}`;
+        } else if (minutes > 0) {
+          return `Overdue by ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+        } else {
+          return `Overdue by few seconds`;
+        }
+      } else {
+        // Not overdue: show "Due in X days / tomorrow / due now!"
+        if (days > 1) {
+          return `Due in ${days} days`;
+        } else if (days === 1) {
+          return `Due tomorrow`;
+        } else if (hours > 0) {
+          return `Due in ${hours} hour${hours !== 1 ? 's' : ''}`;
+        } else if (minutes > 5) {
+          return `Due in ${minutes} minutes`;
+        } else if (minutes > 0) {
+          return `Due in ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+        } else {
+          return `Due now!`;
+        }
+      }
+    }
+
+    // update time-remaining display and style (overdue class)
+    function updateTimeRemaining() {
+      const text = computeTimeRemainingText();
+      timeRemainingSpan.textContent = text;
+      // apply overdue style if needed
+      const now = new Date();
+      const isOverdue = dueTimestamp - now.getTime() < 0;
+      if (isOverdue) {
+        timeRemainingSpan.classList.add('overdue');
+      } else {
+        timeRemainingSpan.classList.remove('overdue');
+      }
+    }
+
+    // handle checkbox toggle -> strike title & change status to "Done" when checked, else revert to In Progress
+    function updateCompletionUI() {
+      const isChecked = completeCheckbox.checked;
+      if (isChecked) {
+        // completed: add strike-through class to title
+        taskTitle.classList.add('completed');
+        // update status to "Done"
+        statusBadgeSpan.innerHTML = '✅ Done';
+        statusBadgeSpan.setAttribute('data-status', 'done');
+        statusBadgeSpan.setAttribute('aria-label', 'Current status: Done');
+        // Optional: you could also change time-remaining text prefix? Not required.
+      } else {
+        // not completed: remove strike-through
+        taskTitle.classList.remove('completed');
+        // revert status to "In Progress" (original dynamic but we keep consistent)
+        statusBadgeSpan.innerHTML = '⚡ In Progress';
+        statusBadgeSpan.setAttribute('data-status', 'in-progress');
+        statusBadgeSpan.setAttribute('aria-label', 'Current status: In Progress');
+      }
+    }
+
+    // dummy edit and delete handlers
+    function setupButtons() {
+      const editBtn = document.querySelector('[data-testid="test-todo-edit-button"]');
+      const deleteBtn = document.querySelector('[data-testid="test-todo-delete-button"]');
+
+      if (editBtn) {
+        editBtn.addEventListener('click', () => {
+          console.log('Edit clicked!');
+        });
+      }
+
+      if (deleteBtn) {
+        deleteBtn.addEventListener('click', () => {
+          //alert('🗑️ Delete clicked!');
+          console.log('🗑️ Delete clicked!');
+
+        });
+      }
+    }
+
+    // checkbox toggle event
+    function initCheckbox() {
+      completeCheckbox.addEventListener('change', updateCompletionUI);
+      // initial call for consistency (checkbox starts unchecked, ensure UI correct)
+      updateCompletionUI();
+    }
+
+    // auto-refresh timer: update time-remaining each 30–60 seconds
+    let timerInterval = null;
+
+    function startTimerUpdates() {
+      // immediate first update
+      updateTimeRemaining();
+      // refresh every 35 seconds (smooth, between 30-60)
+      timerInterval = setInterval(() => {
+        updateTimeRemaining();
+      }, 35000);
+    }
+
+    // Optional: also consider page visibility? fine for stage0.
+    // Ensure all data-testid elements are present & visible.
+    // Additional initial extra: due date display, aria-live
+
+    // Because we are also setting initial priority/high: We've hardcoded high priority and 'In Progress'.
+    // We must ensure the priority badge test exists: data-testid="test-todo-priority" content already set.
+    // For completeness, we also support dynamic if needed: just ensure static text reflects high priority.
+    // Also verify that tag list includes test-todo-tag-work and test-todo-tag-urgent (already inside)
+    // Additionally, we have a third tag 'Design' without data-testid, but that's allowed.
+    // Also must meet the requirement: "Priority badge shows Low, Medium, High (or emoji/icons representing them)"
+    // Our priority shows "🔥 High" – clearly "High" text, so fine.
+
+    // For responsiveness and semantic: time element with datetime exists, article, h2, p, ul etc.
+
+    // additional check to show due date format on load
+    setDueDateDisplay();
+
+    // initial time remaining update
+    updateTimeRemaining();
+
+    // start periodic refresh
+    startTimerUpdates();
+
+    // attach edit/delete listeners
+    setupButtons();
+
+    // attach checkbox listener
+    initCheckbox();
+
+    // For good measure: ensure that time-remaining updates doesn't leak, but it's fine.
+    // Additional task: if checkbox toggled, status changes as required.
+    // Also ensures that toggle keyboard accessible, label connected.
+    // manually handle window unload if needed (cleanup optional)
+    window.addEventListener('beforeunload', () => {
+      if (timerInterval) clearInterval(timerInterval);
+    });
+
+    // small extra: add interactive aria details
+    // Ensure priority badge has aria-label
+    const priorityElem = document.querySelector('[data-testid="test-todo-priority"]');
+    if (priorityElem && !priorityElem.hasAttribute('aria-label')) {
+      priorityElem.setAttribute('aria-label', `Priority: ${priorityElem.textContent.trim()}`);
+    }
+    const statusElem = document.querySelector('[data-testid="test-todo-status"]');
+    if (statusElem && !statusElem.hasAttribute('aria-label')) {
+      statusElem.setAttribute('aria-label', `Status: ${statusElem.textContent.trim()}`);
+    }
+    // dynamic update on priority already fine
+  })();
+</script>
+</body>
+</html>
